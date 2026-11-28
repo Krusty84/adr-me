@@ -8,7 +8,7 @@ adr-me includes three skills with templates and validators.
 
 - [create-adr-md](create-adr-md/SKILL.md) records accepted technical decisions in Architecture Decision Records (ADRs).
 - [create-update-architecture-md](create-update-architecture-md/SKILL.md) describes the current system in `ARCHITECTURE.md`.
-- [extract-codebase-rules](extract-codebase-rules/SKILL.md) documents technical constraints in `CONSTRAINTS.md` and recurring practices in `CONVENTIONS.md`.
+- [extract-codebase-rules](extract-codebase-rules/SKILL.md) documents technical constraints in `CONSTRAINTS.md` and recurring practices in `CONVENTIONS.md`. It generates `brief` (default), `standard`, or `full` reports.
 
 <img width="363" height="309" alt="image" src="https://github.com/user-attachments/assets/b58f5734-b2d6-4932-93ac-54e16937ee06" />
 
@@ -112,7 +112,10 @@ Tell the agent to read the required skill's `SKILL.md`. Example requests:
 Use create-adr-md to record the accepted decision from this session.
 Use create-update-architecture-md to describe the current system in docs/ARCHITECTURE.md
 Use extract-codebase-rules to inspect the whole repository and summarize its constraints and conventions in docs/CONSTRAINTS.md and docs/CONVENTIONS.md.
+Use extract-codebase-rules full to record the CONSTRAINTS and CONVENTIONS with complete evidence, implications, and rationale.
 ```
+
+`extract-codebase-rules` accepts one detail level: `brief` (the default), `standard`, or `full`. A missing level gives `brief`.
 
 `ADR.md` use `docs/adr/NNNN-short-title.md`. New architecture documents use `docs/ARCHITECTURE.md` existing documents keep their current path.
 

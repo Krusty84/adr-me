@@ -9,8 +9,29 @@ import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
-const usage = "Usage: node validate-codebase-rules.mjs <document.md> [companion.md] [--repo <root>]";
+const usage = "Usage: node validate-codebase-rules.mjs <document.md> [companion.md] [--repo <root>] [--detail <brief|standard|full>]";
 const emptySection = "None recorded.";
+// Entry sub-items and table columns kept per detail level. The full level keeps the template as is.
+const detailLevels = {
+  brief: {
+    rules: {
+      C: ["Category", "Scope", "Requirement", "Rule", "Exceptions"],
+      V: ["Category", "Scope", "Requirement", "Rule", "Exceptions"],
+    },
+    observations: ["Category", "Scope", "Observation", "Evidence"],
+    optional: [],
+    gaps: ["ID", "Uninspected area or conflicting rule IDs", "Missing evidence"],
+  },
+  standard: {
+    rules: {
+      C: ["Category", "Scope", "Requirement", "Rule", "Change implications", "Evidence", "Verification", "Exceptions"],
+      V: ["Category", "Scope", "Requirement", "Rule", "Usage", "Examples", "Exceptions"],
+    },
+    observations: ["Category", "Scope", "Observation", "Evidence", "Open question"],
+    optional: ["Related"],
+    gaps: ["ID", "Uninspected area or conflicting rule IDs", "Missing evidence", "Next action"],
+  },
+};
 
 function check(condition, message) {
   if (!condition) throw new Error(message);
@@ -60,6 +81,22 @@ function sameOrder(actual, expected, what) {
     `${what} must appear once in this order: ${[...expected.keys()].join(", ")}`);
 }
 
+// Restrict a template model to the sub-items of one detail level. The template order wins.
+function subsetModel(model, keep, what) {
+  const missing = keep.filter(key => !model.has(key));
+  check(!missing.length, `${what}: sub-items missing from the template: ${missing.join(", ")}`);
+  const keys = [...model.keys()].filter(key => keep.includes(key));
+  return new Map(keys.map(key => [key, model.get(key)]));
+}
+
+// Restrict a template table to the columns of one detail level. The template order wins.
+function subsetTable(section, keep, what) {
+  const columns = cells(section.split("\n")[0]);
+  const missing = keep.filter(name => !columns.includes(name));
+  check(!missing.length, `${what}: columns missing from the template: ${missing.join(", ")}`);
+  return `| ${columns.filter(name => keep.includes(name)).join(" | ")} |`;
+}
+
 function fields(text, where, record = false, examples = false) {
   // The convention template puts the examples table between Usage and Exceptions.
   if (examples) text = text.replace(/^(?=\|)/m, "- **Examples:**\n");
@@ -69,9 +106,18 @@ function fields(text, where, record = false, examples = false) {
   return items;
 }
 
-function checkFields(actual, model, where) {
-  sameOrder(actual, model, `${where} fields`);
+function checkFields(actual, model, where, optional = []) {
+  const keys = [...actual.keys()];
+  const extra = keys.filter(key => !model.has(key));
+  check(!extra.length, `${where}: unexpected fields: ${extra.join(", ")}`);
+  const present = [...model.keys()].filter(key => keys.includes(key));
+  check(keys.join("\n") === present.join("\n"),
+    `${where} fields must appear in this order: ${[...model.keys()].join(", ")}`);
   for (const [key, sample] of model) {
+    if (!keys.includes(key)) {
+      check(optional.includes(key), `${where}: missing ${key}`);
+      continue;
+    }
     const value = actual.get(key);
     check(value, `${where}: empty ${key}`);
     const choices = sample.match(/^<([^<>\n]+\s\|\s[^<>\n]+)>$/);
@@ -162,22 +208,26 @@ function checkLink({ label, target }, root, file, counts) {
   check(Number(caption[2]) <= counts.get(path), `Source line outside file: ${label}`);
 }
 
-function entries(body, sample, observations, prefix, findings, categories) {
+function entries(body, sample, observations, prefix, findings, categories, level) {
   if (body === emptySection) return;
   const { intro, items } = blocks(body, /^### (.+)$/gm, "Entries");
   check(!intro && items.size, "Expected an entry heading or None recorded.");
   const examples = prefix === "V" && !observations;
   const sampleEntry = blocks(sample, /^### (.+)$/gm, "Template").items.values().next().value;
-  const model = fields(sampleEntry, "Template", true, examples);
+  const templateModel = fields(sampleEntry, "Template", true, examples);
+  const model = level
+    ? subsetModel(templateModel, observations ? level.observations : [...level.rules[prefix], ...level.optional], "Detail level")
+    : templateModel;
+  const optional = level && !observations ? level.optional : [];
   for (const [heading, text] of items) {
     const match = heading.match(/^([CV]-\d{4}) — (\S.*)$/);
     check(match && match[1][0] === prefix, `Invalid entry ID or title: ${heading}`);
     const [, id, title] = match;
     check(!findings.has(id), `Duplicate entry ID: ${id}`);
     const values = fields(text, id, true, examples);
-    checkFields(values, model, id);
+    checkFields(values, model, id, optional);
     check(categories.includes(values.get("Category")), `${id}: invalid category`);
-    if (examples) {
+    if (model.has("Examples")) {
       const seen = new Set();
       for (const [example, evidence] of table(values.get("Examples"), model.get("Examples"), `${id} examples`)) {
         const links = sourceLinks(evidence);
@@ -185,9 +235,10 @@ function entries(body, sample, observations, prefix, findings, categories) {
         seen.add([example, ...links.map(link => link.label).sort()].join("\n"));
       }
       check(seen.size >= 2, `${id}: provide independent examples of the convention`);
-    } else {
+    } else if (model.has("Evidence")) {
       check(sourceLinks(values.get("Evidence")).length, `${id}: Evidence needs a source line link`);
     }
+    check(!level || values.get("Related") !== "Not applicable.", `${id}: omit Related when it has no links`);
     const references = values.get("Related")?.match(/\b[CV]-\d+\b/g) ?? [];
     for (const ref of references) check(/^[CV]-\d{4}$/.test(ref), `${id}: invalid related ID ${ref}`);
     findings.set(id, { title, category: values.get("Category"), references });
@@ -212,7 +263,7 @@ function checkIndex(body, model, findings) {
   for (const id of findings.keys()) check(indexed.has(id), `Missing index row for ${id}`);
 }
 
-function validate(file, root, counts) {
+function validate(file, root, counts, level) {
   check(lstatSync(file).isFile(), `Expected a regular document: ${file}`);
   file = realpathSync(file);
   const path = relative(root, file);
@@ -253,12 +304,13 @@ function validate(file, root, counts) {
   const categories = model.items.get(rules).match(/^- \*\*Category:\*\* <(.+)>$/m)[1].split(" | ");
   const findings = new Map();
   const prefix = type === "CONSTRAINTS" ? "C" : "V";
-  entries(doc.items.get(rules), model.items.get(rules), false, prefix, findings, categories);
-  entries(doc.items.get(observed), model.items.get(observed), true, prefix, findings, categories);
+  entries(doc.items.get(rules), model.items.get(rules), false, prefix, findings, categories, level);
+  entries(doc.items.get(observed), model.items.get(observed), true, prefix, findings, categories, level);
   checkIndex(doc.items.get(index), model.items.get(index), findings);
   if (doc.items.get(gaps) !== emptySection) {
     const ids = new Set();
-    for (const [id] of table(doc.items.get(gaps), model.items.get(gaps), gaps)) {
+    const gapsModel = level ? subsetTable(model.items.get(gaps), level.gaps, "Detail level") : model.items.get(gaps);
+    for (const [id] of table(doc.items.get(gaps), gapsModel, gaps)) {
       check(/^GAP-\d{3}$/.test(id) && !ids.has(id), `Invalid or duplicate gap ID: ${id}`);
       ids.add(id);
     }
@@ -270,10 +322,14 @@ function validate(file, root, counts) {
 function main() {
   let args;
   let cwd;
+  let level = null;
   try {
-    args = parseArgs({ allowPositionals: true, options: { repo: { type: "string" }, help: { type: "boolean", short: "h" } } });
+    args = parseArgs({ allowPositionals: true, options: { repo: { type: "string" }, help: { type: "boolean", short: "h" }, detail: { type: "string" } } });
     if (args.values.help) return console.log(usage);
     check(args.positionals.length >= 1 && args.positionals.length <= 2, "Provide one document or a pair");
+    const detail = args.values.detail ?? "full";
+    check(detail === "full" || detail in detailLevels, "--detail must be brief, standard, or full");
+    level = detail === "full" ? null : detailLevels[detail];
     cwd = realpathSync(args.values.repo ?? ".");
     check(lstatSync(cwd).isDirectory(), "--repo must identify a directory");
   } catch (error) {
@@ -287,7 +343,7 @@ function main() {
   const documents = new Map();
   for (const path of args.positionals) {
     try {
-      const doc = validate(resolve(cwd, path), root, counts);
+      const doc = validate(resolve(cwd, path), root, counts, level);
       check(!documents.has(doc.prefix), "Supply at most one document of each type");
       documents.set(doc.prefix, doc);
     } catch (error) {

@@ -1,6 +1,7 @@
 ---
 name: extract-codebase-rules
 description: Use when the user asks to identify technical constraints or implementation conventions in legacy source code, or to create or update CONSTRAINTS.md or CONVENTIONS.md.
+argument-hint: [brief|standard|full]
 ---
 
 If this skill is used,say:SKILL_EXTR_CODE_RULES_LOADED
@@ -8,6 +9,94 @@ If this skill is used,say:SKILL_EXTR_CODE_RULES_LOADED
 ## Goal
 
 Summarize the codebase for engineers and agents. Document what changes must preserve and which practices to follow. Record the scope and source evidence for each finding.
+
+## Detail level
+
+Generate each report at one of three detail levels: `brief`, `standard`, or `full`. `brief` is the default.
+
+Take the level from the first positional argument after the skill name.
+
+| Request | Level |
+| --- | --- |
+| `/extract-codebase-rules` | `brief` |
+| `/extract-codebase-rules brief` | `brief` |
+| `/extract-codebase-rules standard` | `standard` |
+| `/extract-codebase-rules full` | `full` |
+
+- Accept the level in words also, as in "short report" or "full report".
+- If the request gives no level, use `brief`.
+- If the argument is not `brief`, `standard`, or `full`, stop. Tell the user that the level is unknown and list the three allowed values. Do not select a different level silently.
+- When you update an existing document and the request gives no level, keep the level of that document. Detect the level from the entry structure: `Category` and `Rationale` fields show `full`. `Evidence`, `Verification`, `Usage`, or example rows without `Rationale` show `standard`. Only `Category`, `Scope`, `Requirement`, `Rule`, and `Exceptions` show `brief`.
+
+Split the work into two phases.
+
+1. **Extraction.** Inspect the codebase and collect all facts, rules, exceptions, evidence, and links. The detail level does not change this phase. It does not change the depth of the study, the set of detected rules, their IDs, their meaning, or their truth.
+2. **Generating.** Present the collected findings at the selected level.
+
+Do not create intermediate files for the extracted findings.
+
+### Generating rules
+
+- Keep the entry headings, for example `C-0003 — Close the listening socket on exit`, the IDs, the index rows, and the sections of the template.
+- Keep the original sub-item names, for example `Rule`, `Scope`, and `Evidence`. Do not rename or merge them.
+- Show only the sub-items that the selected level includes. See "Sub-items by level".
+- Do not change the meaning of a rule, its `Requirement`, or its scope. Do not add new facts during generating or when you convert a document to another level.
+- Keep the significant exceptions at every level.
+- In `brief` and `standard`, omit a sub-item without useful information. Do not write `Rationale: Not recorded.` — omit `Rationale`. Do not write `Related: Not applicable.` — omit `Related`.
+- Keep every Markdown link to a source or another rule correct.
+- Keep each sub-item short. `brief` uses the shortest text that keeps the rule complete.
+
+### Sub-items by level
+
+The sections, the metadata (`Date`, `Record Type`, `Evidence`), `Scope`, `Technology versions`, and the index tables are the same at every level. The level changes only the sub-items of each entry and the columns of the gaps table. `Optional` means: show the sub-item when it has content, and omit it when it does not.
+
+Constraints:
+
+| Sub-item | brief | standard | full |
+| --- | --- | --- | --- |
+| Category | yes | yes | yes |
+| Scope | yes | yes | yes |
+| Requirement (MUST) | yes | yes | yes |
+| Rule | yes | yes | yes |
+| Change implications | — | yes | yes |
+| Evidence | — | yes | yes |
+| Verification | — | yes | yes |
+| Exceptions | yes | yes | yes |
+| Related | — | optional | yes |
+| Rationale | — | — | yes |
+
+Conventions:
+
+| Sub-item | brief | standard | full |
+| --- | --- | --- | --- |
+| Category | yes | yes | yes |
+| Scope | yes | yes | yes |
+| Requirement (SHOULD) | yes | yes | yes |
+| Rule | yes | yes | yes |
+| Usage | — | yes | yes |
+| Example from an independent implementation | — | yes | yes |
+| Exceptions | yes | yes | yes |
+| Related | — | optional | yes |
+| Rationale | — | — | yes |
+
+Observations:
+
+| Sub-item | brief | standard | full |
+| --- | --- | --- | --- |
+| Category | yes | yes | yes |
+| Scope | yes | yes | yes |
+| Observation | yes | yes | yes |
+| Evidence | yes | yes | yes |
+| Open question | — | yes | yes |
+
+Known gaps and open questions table:
+
+| Column | brief | standard | full |
+| --- | --- | --- | --- |
+| ID | yes | yes | yes |
+| Uninspected area or conflicting rule IDs | yes | yes | yes |
+| Missing evidence | yes | yes | yes |
+| Next action | — | yes | yes |
 
 ## Files
 
@@ -22,11 +111,11 @@ Summarize the codebase for engineers and agents. Document what changes must pres
 - Write both documents in English. Follow ASD-STE100, Issue 9. Use short sentences and active voice. Preserve code identifiers.
 - Describe the current implementation. Use source code as the primary evidence. Use tests, build configuration, documentation, comments, and history to clarify what the code does.
 - Cite the source line for each finding and exception. Show the repository path and line number in the link text. Make the target relative to the document, as in `[src/cache.js:42](../src/cache.js#L42)` for a document in `docs/`.
-- Give a reason only when a source supports it. Use `Not recorded.` for an unknown rationale.
+- Give a reason only when a source supports it. Use `Not recorded.` for an unknown rationale. Show `Rationale` only at the `full` level.
 
 ## Fixed document contract
 
-Use the matching template as a read-only source. Keep the exact headings, fields, and table columns in template order. Replace all placeholders in the output. Use LF line endings.
+Use the matching template as a read-only source. Keep the sections, the entry headings, the IDs, and the index tables in template order. The template shows the `full` level. At `brief` and `standard`, show only the sub-items and gaps columns of the level, in template order. Replace all placeholders in the output. Use LF line endings.
 
 Use this order for `CONSTRAINTS.md`.
 
@@ -81,11 +170,11 @@ Prepare one pair of documents for the repository by default. Work on one documen
 
 ### Create
 
-Copy each requested template to its output path. Fill the copy with the findings. Use the index to show the rules and their scope at a glance.
+Copy each requested template to its output path. Fill the copy with the findings at the selected detail level. Use the index to show the rules and their scope at a glance.
 
 ### Update
 
-Apply the matching template at the document's current path. Recheck affected entries and exceptions against the source. Preserve IDs and links between entries. Keep the ID when an observation becomes a rule.
+Apply the matching template at the document's current path. Recheck affected entries and exceptions against the source. Preserve IDs, links between entries, and the document's detail level. Keep the ID when an observation becomes a rule.
 
 Put a replacement ID in `Superseded by`.
 
@@ -107,11 +196,18 @@ For the repository's pair of documents, pass both paths to check references betw
 node "<skill-directory>/scripts/validate-codebase-rules.mjs" docs/CONSTRAINTS.md docs/CONVENTIONS.md --repo .
 ```
 
+When you generate at `brief` or `standard`, pass the level to the validator. It assumes the `full` level when you omit `--detail`.
+
+```sh
+node "<skill-directory>/scripts/validate-codebase-rules.mjs" docs/CONSTRAINTS.md docs/CONVENTIONS.md --repo . --detail standard
+```
+
 ### Validation Rules
 
 - The validator checks the title, field and section order, document date, template placeholders, and LF line endings.
 - It checks entry and gap IDs, categories, requirements, and index rows. It checks related and replacement IDs against the supplied documents.
-- It checks that source links resolve to the stated file and line inside the repository. It requires a source link in each technology version row. For each convention, it requires at least two distinct example rows with source links.
+- With `--detail`, it checks the sub-item set of each entry, the observation fields, and the gaps table columns against the selected level. In `brief` and `standard` documents, it rejects `Related: Not applicable.`.
+- It checks that source links resolve to the stated file and line inside the repository. It requires a source link in each technology version row. For each convention at `standard` and `full`, it requires at least two distinct example rows with source links.
 
 ### Completion Requirements
 

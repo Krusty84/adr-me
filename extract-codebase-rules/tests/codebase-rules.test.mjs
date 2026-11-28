@@ -12,16 +12,23 @@ const conventions = 'handbook/CONVENTIONS.md';
 const link = n => `[src/cache keys.js:${n}](../src/cache%20keys.js#L${n})`;
 const emptyVersions = '## Technology versions\n\nNone recorded.';
 
-function document(path) {
+function document(path, level = 'full') {
   const constraint = path === constraints;
+  const brief = level === 'brief';
   const type = constraint ? 'Constraint' : 'Convention';
   const id = constraint ? 'C-0042' : 'V-0017';
   const category = constraint ? 'State' : 'Naming';
   const title = constraint ? 'Cache availability' : 'Lookup keys';
   const gap = constraint ? 'C-0099' : 'V-0099';
-  const proof = constraint
+  const proof = brief ? '' : constraint
     ? `- **Change implications:** Reads fail before initialization.\n- **Evidence:** ${link(1)}\n- **Verification:** Inspect the guard.`
     : `- **Usage:** Name lookup keys consistently.\n\n| Example from an independent implementation | Evidence |\n| --- | --- |\n| \`firstKey\` | ${link(2)} |\n| \`otherKey\` | ${link(3)} |`;
+  const related = brief ? '' : `- **Related:** ${constraint ? 'V-0017' : 'C-0042'}\n`;
+  const rationale = level === 'full' ? '- **Rationale:** Not recorded.\n' : '';
+  const question = brief ? '' : '- **Open question:** Inspect other callers.\n';
+  const gaps = brief
+    ? '| ID | Uninspected area or conflicting rule IDs | Missing evidence |\n| --- | --- | --- |\n| GAP-001 | CLI | Startup order |'
+    : '| ID | Uninspected area or conflicting rule IDs | Missing evidence | Next action |\n| --- | --- | --- | --- |\n| GAP-001 | CLI | Startup order | Inspect callers. |';
   return `# ${basename(path, '.md')}: Cache
 
 **Date:** 2024-02-29
@@ -49,9 +56,7 @@ ${constraint ? `${emptyVersions}\n\n` : ''}## ${type} index
 - **Rule:** ${title} in the cache.
 ${proof}
 - **Exceptions:** None found in the inspected scope.
-- **Related:** ${constraint ? 'V-0017' : 'C-0042'}
-- **Rationale:** Not recorded.
-
+${related}${rationale}
 ## Observations
 
 ### ${gap} — One use
@@ -60,13 +65,10 @@ ${proof}
 - **Scope:** src/
 - **Observation:** One cache guard.
 - **Evidence:** ${link(1)}
-- **Open question:** Inspect other callers.
-
+${question}
 ## Known gaps and open questions
 
-| ID | Uninspected area or conflicting rule IDs | Missing evidence | Next action |
-| --- | --- | --- | --- |
-| GAP-001 | CLI | Startup order | Inspect callers. |
+${gaps}
 `;
 }
 
@@ -101,6 +103,63 @@ test('an installed validator checks each file and the pair at custom paths', t =
   expect(f.validate(conventions, constraints), 0, /PASS/);
   expect(f.run('--help'), 0, /Usage: node validate-codebase-rules\.mjs/);
   expect(f.run('--unknown'), 2, /option/i);
+});
+
+test('validates brief and standard documents with the matching --detail level', t => {
+  const f = fixture(t);
+  expect(f.validate(constraints, conventions, '--detail', 'full'), 0, /PASS/);
+  f.write(constraints, document(constraints, 'brief'));
+  f.write(conventions, document(conventions, 'brief'));
+  expect(f.validate(constraints, conventions, '--detail', 'brief'), 0, /PASS/);
+  expect(f.validate(constraints, conventions), 1, /missing|fields/i);
+  f.write(constraints, document(constraints, 'standard'));
+  f.write(conventions, document(conventions, 'standard'));
+  expect(f.validate(constraints, conventions, '--detail', 'standard'), 0, /PASS/);
+  expect(f.validate(constraints, conventions), 1, /missing|fields/i);
+  f.write(constraints, document(constraints));
+  expect(f.validate(constraints, '--detail', 'brief'), 1, /unexpected fields/);
+});
+
+test('rejects an unknown --detail value', t => {
+  const f = fixture(t);
+  expect(f.validate(constraints, '--detail', 'verbose'), 2, /--detail must be brief, standard, or full/);
+  expect(f.validate(constraints, '--detail', 'Brief'), 2, /--detail must be brief, standard, or full/);
+  expect(f.run('--detail'), 2, /detail/i);
+});
+
+test('brief documents reject sub-items and columns outside the level', t => {
+  const f = fixture(t);
+  const original = document(constraints, 'brief');
+  const gaps = '| ID | Uninspected area or conflicting rule IDs | Missing evidence |\n| --- | --- | --- |\n| GAP-001 | CLI | Startup order |';
+  const fullGaps = '| ID | Uninspected area or conflicting rule IDs | Missing evidence | Next action |\n| --- | --- | --- | --- |\n| GAP-001 | CLI | Startup order | Inspect callers. |';
+  for (const [before, after, message] of [
+    ['- **Rule:** Cache availability in the cache.', `- **Rule:** Cache availability in the cache.\n- **Evidence:** ${link(1)}`, /unexpected fields: Evidence/],
+    ['- **Category:** State\n', '', /missing Category/],
+    [`- **Evidence:** ${link(1)}`, `- **Evidence:** ${link(1)}\n- **Open question:** Inspect other callers.`, /unexpected fields: Open question/],
+    [gaps, fullGaps, /Known gaps.*columns/i],
+  ]) {
+    assert.ok(original.includes(before), before);
+    f.write(constraints, original.replace(before, after));
+    expect(f.validate(constraints, '--detail', 'brief'), 1, message);
+  }
+  const examples = `\n| Example from an independent implementation | Evidence |\n| --- | --- |\n| \`firstKey\` | ${link(2)} |\n| \`otherKey\` | ${link(3)} |`;
+  f.write(conventions, document(conventions, 'brief').replace('- **Rule:** Lookup keys in the cache.', `- **Rule:** Lookup keys in the cache.${examples}`));
+  expect(f.validate(conventions, '--detail', 'brief'), 1, /unexpected fields: Examples/);
+  f.write(conventions, document(conventions));
+  expect(f.validate(conventions, '--detail', 'brief'), 1, /unexpected fields: Usage/);
+});
+
+test('standard documents keep their fields and treat Related as optional', t => {
+  const f = fixture(t);
+  const original = document(constraints, 'standard');
+  f.write(constraints, original.replace('- **Related:** V-0017\n', ''));
+  expect(f.validate(constraints, '--detail', 'standard'), 0, /PASS/);
+  f.write(constraints, original.replace('- **Related:** V-0017', '- **Related:** Not applicable.'));
+  expect(f.validate(constraints, '--detail', 'standard'), 1, /omit Related/);
+  f.write(constraints, original.replace(`- **Evidence:** ${link(1)}\n`, ''));
+  expect(f.validate(constraints, '--detail', 'standard'), 1, /missing Evidence/);
+  f.write(constraints, document(constraints, 'brief'));
+  expect(f.validate(constraints, '--detail', 'standard'), 1, /missing/);
 });
 
 test('requires Technology versions after Scope only in constraints', t => {
