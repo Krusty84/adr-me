@@ -26,7 +26,7 @@ Take the level from the first positional argument after the skill name.
 - Accept the level in words also, as in "short report" or "full report".
 - If the request gives no level, use `brief`.
 - If the argument is not `brief`, `standard`, or `full`, stop. Tell the user that the level is unknown and list the three allowed values. Do not select a different level silently.
-- When you update an existing document and the request gives no level, keep the level of that document. Detect the level from the entry structure: `Category` and `Rationale` fields show `full`. `Evidence`, `Verification`, `Usage`, or example rows without `Rationale` show `standard`. Only `Category`, `Scope`, `Requirement`, `Rule`, and `Exceptions` show `brief`.
+- When you update an existing document and the request gives no level, keep the level of that document. Detect the level from the entry structure: `Category` and `Rationale` fields show `full`. `Evidence`, `Verification`, `Usage`, or example rows without `Rationale` show `standard`. Only `Category`, `Scope`, `Rule`, and `Exceptions` show `brief`.
 
 Split the work into two phases.
 
@@ -40,7 +40,7 @@ Do not create intermediate files for the extracted findings.
 - Keep the entry headings, for example `C-0003 — Close the listening socket on exit`, the IDs, the index rows, and the sections of the template.
 - Keep the original sub-item names, for example `Rule`, `Scope`, and `Evidence`. Do not rename or merge them.
 - Show only the sub-items that the selected level includes. See "Sub-items by level".
-- Do not change the meaning of a rule, its `Requirement`, or its scope. Do not add new facts during generating or when you convert a document to another level.
+- Do not change the meaning of a rule or its scope. Do not add new facts during generating or when you convert a document to another level.
 - Keep the significant exceptions at every level.
 - In `brief` and `standard`, omit a sub-item without useful information. Do not write `Rationale: Not recorded.` — omit `Rationale`. Do not write `Related: Not applicable.` — omit `Related`.
 - Keep every Markdown link to a source or another rule correct.
@@ -56,7 +56,6 @@ Constraints:
 | --- | --- | --- | --- |
 | Category | yes | yes | yes |
 | Scope | yes | yes | yes |
-| Requirement (MUST) | yes | yes | yes |
 | Rule | yes | yes | yes |
 | Change implications | — | yes | yes |
 | Evidence | — | yes | yes |
@@ -71,7 +70,6 @@ Conventions:
 | --- | --- | --- | --- |
 | Category | yes | yes | yes |
 | Scope | yes | yes | yes |
-| Requirement (SHOULD) | yes | yes | yes |
 | Rule | yes | yes | yes |
 | Usage | — | yes | yes |
 | Example from an independent implementation | — | yes | yes |
@@ -145,8 +143,8 @@ Use this order for `CONVENTIONS.md`.
 Set `Date` to the date you create or update the document. Use `Agent-Session` for facts you record during implementation or `Retrospective` for facts you reconstruct from existing code. In `Evidence`, identify the source files and any supporting evidence you used.
 
 - Start `Scope` with a brief conclusion for the codebase. Then state which parts you inspected. Merge entries that describe the same rule.
-- **Constraint.** Assign an unused `C-NNNN` ID and set `Requirement` to `MUST`. Cite the check, caller, or dependency that establishes the rule. State what changes if the rule is broken and how to verify it. Include constraints that affect operation, builds, compatibility, or data. One enforced dependency can establish a constraint. If a constraint applies to one part of the codebase, state where it applies and why it matters to the system.
-- **Convention.** Assign an unused `V-NNNN` ID and set `Requirement` to `SHOULD`. Include recurring practices that guide future changes. Give at least two examples from independent implementations that serve the same purpose. Cite each example in its table row. State where the practice applies and cite significant exceptions.
+- **Constraint.** Assign an unused `C-NNNN` ID. Cite the check, caller, or dependency that establishes the rule. State what changes if the rule is broken and how to verify it. Include constraints that affect operation, builds, compatibility, or data. One enforced dependency can establish a constraint. If a constraint applies to one part of the codebase, state where it applies and why it matters to the system.
+- **Convention.** Assign an unused `V-NNNN` ID. Include recurring practices that guide future changes. Give at least two examples from independent implementations that serve the same purpose. Cite each example in its table row. State where the practice applies and cite significant exceptions.
 - **Observation.** If the evidence shows only an isolated technique, put the finding in `Observations`. Use the document's ID prefix, cite the source, and record the open question.
 - Include one index row per rule or observation. Use `None recorded.` for an empty index, rules section, observations section, or gaps section.
 
@@ -205,7 +203,7 @@ node "<skill-directory>/scripts/validate-codebase-rules.mjs" docs/CONSTRAINTS.md
 ### Validation Rules
 
 - The validator checks the title, field and section order, document date, template placeholders, and LF line endings.
-- It checks entry and gap IDs, categories, requirements, and index rows. It checks related and replacement IDs against the supplied documents.
+- It checks entry and gap IDs, categories, and index rows. It checks related and replacement IDs against the supplied documents.
 - With `--detail`, it checks the sub-item set of each entry, the observation fields, and the gaps table columns against the selected level. In `brief` and `standard` documents, it rejects `Related: Not applicable.`.
 - It checks that source links resolve to the stated file and line inside the repository. It requires a source link in each technology version row. For each convention at `standard` and `full`, it requires at least two distinct example rows with source links.
 

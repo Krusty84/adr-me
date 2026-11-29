@@ -52,7 +52,6 @@ ${constraint ? `${emptyVersions}\n\n` : ''}## ${type} index
 
 - **Category:** ${category}
 - **Scope:** src/
-- **Requirement:** ${constraint ? 'MUST' : 'SHOULD'}
 - **Rule:** ${title} in the cache.
 ${proof}
 - **Exceptions:** None found in the inspected scope.
@@ -241,8 +240,7 @@ test('invalid changes fail against the corresponding template', t => {
     [constraints, '### C-0099', '### C-0042', /duplicate/i],
     [constraints, '| State | src/ | — |', '| Other | src/ | — |', /index/i],
     [constraints, '| C-0042 | Cache availability', '| C-0043 | Cache availability', /index/i],
-    [constraints, 'Requirement:** MUST', 'Requirement:** SHOULD', /requirement/i],
-    [constraints, '- **Category:** Other', '- **Requirement:** MUST\n- **Category:** Other', /field|observation/i],
+    [constraints, '- **Category:** Other', '- **Mandatory:** MUST\n- **Category:** Other', /field|observation/i],
     [constraints, 'Category:** State', 'Category:** Unlisted', /category/i],
     [constraints, 'Related:** V-0017', 'Related:** V-17', /V-17/],
     [constraints, 'One cache guard.', '<Describe the behavior seen in the source.>', /placeholder/i],

@@ -21,7 +21,6 @@
 
 - **Category:** <Naming | Variables | Constants | Types | Functions | Classes | ControlFlow | Errors | Logging | Files | Imports | Comments | Formatting | Testing | Patterns | Other>
 - **Scope:** <Paths and conditions where the practice applies. Identify exclusions.>
-- **Requirement:** SHOULD
 - **Rule:** <State one recurring practice. Identify the kind of declaration or operation it applies to.>
 - **Usage:** <State when to follow this practice in new or modified code.>
 

@@ -27,7 +27,6 @@
 
 - **Category:** <Architecture | Interface | Compatibility | Runtime | Lifecycle | State | Concurrency | Memory | Data | Error | Dependency | Build | Security | Performance | Extension | Other>
 - **Scope:** <Paths and conditions where the rule applies. Identify exclusions.>
-- **Requirement:** MUST
 - **Rule:** <State one invariant that the code enforces or relies on.>
 - **Change implications:** <Identify the contract or behavior that changes if the rule is broken.>
 - **Evidence:** [<repository-relative-path>:<line-number>](<path-relative-to-document>#L<line-number>) — <Identify the check, caller, or dependency that proves the rule.>

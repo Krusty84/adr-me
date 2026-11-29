@@ -15,8 +15,8 @@ const emptySection = "None recorded.";
 const detailLevels = {
   brief: {
     rules: {
-      C: ["Category", "Scope", "Requirement", "Rule", "Exceptions"],
-      V: ["Category", "Scope", "Requirement", "Rule", "Exceptions"],
+      C: ["Category", "Scope", "Rule", "Exceptions"],
+      V: ["Category", "Scope", "Rule", "Exceptions"],
     },
     observations: ["Category", "Scope", "Observation", "Evidence"],
     optional: [],
@@ -24,8 +24,8 @@ const detailLevels = {
   },
   standard: {
     rules: {
-      C: ["Category", "Scope", "Requirement", "Rule", "Change implications", "Evidence", "Verification", "Exceptions"],
-      V: ["Category", "Scope", "Requirement", "Rule", "Usage", "Examples", "Exceptions"],
+      C: ["Category", "Scope", "Rule", "Change implications", "Evidence", "Verification", "Exceptions"],
+      V: ["Category", "Scope", "Rule", "Usage", "Examples", "Exceptions"],
     },
     observations: ["Category", "Scope", "Observation", "Evidence", "Open question"],
     optional: ["Related"],
