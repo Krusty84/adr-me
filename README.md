@@ -9,12 +9,18 @@ adr-me includes three skills with templates and validators.
 - [create-adr-md](create-adr-md/SKILL.md) records accepted technical decisions in Architecture Decision Records (ADRs).
 - [create-update-architecture-md](create-update-architecture-md/SKILL.md) describes the current system in `ARCHITECTURE.md`.
 - [extract-codebase-rules](extract-codebase-rules/SKILL.md) documents technical constraints in `CONSTRAINTS.md` and recurring practices in `CONVENTIONS.md`. It generates `brief` (default), `standard`, or `full` reports.
-
+<br>
 <img width="363" height="309" alt="image" src="https://github.com/user-attachments/assets/b58f5734-b2d6-4932-93ac-54e16937ee06" />
-
+<br>
+<br>
 <img width="925" height="924" alt="image" src="https://github.com/user-attachments/assets/4184da80-c52f-4d7a-b3fe-7fa85301910c" />
-
+<br>
+<br>
 <img width="1330" height="932" alt="image" src="https://github.com/user-attachments/assets/5b7dcf26-79c9-4b13-972d-b3b276e267d3" />
+<br>
+<br>
+<img width="1599" height="1038" alt="image" src="https://github.com/user-attachments/assets/815feac5-35ae-4064-b9b3-9d03b20a29c3" />
+<br>
 
 ## Features
 
