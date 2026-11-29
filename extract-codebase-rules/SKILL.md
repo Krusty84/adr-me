@@ -1,7 +1,6 @@
 ---
 name: extract-codebase-rules
 description: Use when the user asks to identify technical constraints or implementation conventions in legacy source code, or to create or update CONSTRAINTS.md or CONVENTIONS.md.
-argument-hint: [brief|standard|full]
 ---
 
 If this skill is used,say:SKILL_EXTR_CODE_RULES_LOADED

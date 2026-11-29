@@ -64,6 +64,7 @@ Select one or more agents, the installation scope, and `All` or one skill. Proje
 | Codex | `.agents/skills/` | `~/.codex/skills/` |
 | OpenCode | `.opencode/skills/` | `~/.config/opencode/skills/` |
 | Claude Code | `.claude/skills/` | `~/.claude/skills/` |
+| ZCode | `.zcode/skills/` | `~/.zcode/skills/` |
 
 Project installation uses the Git repository root. Outside a Git working tree, only global skills are available. The wizard requires an interactive terminal. Cancellation during questions writes no files.
 
