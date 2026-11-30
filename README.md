@@ -1,14 +1,15 @@
 # adr-me
 
-Use an AI agent to document architecture decisions, system architecture, and codebase rules.
+Use an AI agent to document architecture decisions, system architecture, and codebase rules, and to review code changes against them.
 
 ## What Is This?
 
-adr-me includes three skills with templates and validators.
+adr-me includes four skills with templates and validators.
 
 - [create-adr-md](create-adr-md/SKILL.md) records accepted technical decisions in Architecture Decision Records (ADRs).
 - [create-update-architecture-md](create-update-architecture-md/SKILL.md) describes the current system in `ARCHITECTURE.md`.
 - [extract-codebase-rules](extract-codebase-rules/SKILL.md) documents technical constraints in `CONSTRAINTS.md` and recurring practices in `CONVENTIONS.md`. It generates `brief` (default), `standard`, or `full` reports.
+- [review-architecture-compliance](review-architecture-compliance/SKILL.md) reviews source code changes against the ADRs, `ARCHITECTURE.md`, `CONSTRAINTS.md`, and `CONVENTIONS.md`. It reports each result with a documented requirement and implementation evidence. The engineer keeps all decisions.
 <br>
 <img width="363" height="309" alt="image" src="https://github.com/user-attachments/assets/b58f5734-b2d6-4932-93ac-54e16937ee06" />
 <br>
@@ -29,6 +30,7 @@ adr-me includes three skills with templates and validators.
 - Create `ARCHITECTURE.md` from an agent session or Git history.
 - Create and update `ARCHITECTURE.md` with source links and PlantUML context and component diagrams.
 - Analyzing the code base to identify constraints, conventions/rules, and create the `CONSTRAINTS.md` and `CONVENTIONS.md` documents.
+- Review code changes against `ADR.md`, `ARCHITECTURE.md`, `CONSTRAINTS.md`, and `CONVENTIONS.md`. Report violations, deviations, conflicts, and unknown results with requirement and source references.
 - Check `ADR.md` and `ARCHITECTURE.md` documents structure, source references, and `ADR.md` commit links.
 - Check `ADR.md` and `ARCHITECTURE.md` documents before pushes to `main`. 
 - Report `ADR.md` and `ARCHITECTURE.md` validation issues and code commits without valid `ADR.md` links as warnings in GitHub Actions.
@@ -39,8 +41,8 @@ Developers and engineers who use agents in their work, but don't want to lose co
 
 ## How to install
 
-The installer requires Node.js 22 or later on macOS or Linux. 
-Git is required for project installation, hooks, and GitHub Actions. 
+The installer requires Node.js 22 or later on macOS, Linux, or Windows.
+Git is required for project installation, hooks, and GitHub Actions.
 The installed validators need no npm packages.
 
 For a published npm release, run the wizard from the target repository or any of its subdirectories:
@@ -57,7 +59,7 @@ npx --package=github:Krusty84/adr-me adr-me
 
 You can also download a package archive from [GitHub Releases](https://github.com/Krusty84/adr-me/releases).
 
-Select one or more agents, the installation scope, and `All` or one skill. Project installation and both skills are the defaults. Skill directories contain the instructions, scripts, templates, and references, tests are excluded.
+Select one or more agents, the installation scope, and `All` or one skill. Project installation and all skills are the defaults. Skill directories contain the instructions, scripts, templates, and references, tests are excluded.
 
 | Agent | Project | Global |
 | --- | --- | --- |
@@ -105,7 +107,7 @@ Open a new PowerShell window and check the console command:
 plantumlc -version
 ```
 
-Chocolatey uses `plantumlc` for console operations. To run adr-me on Windows, use [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) and follow the Linux steps inside WSL.
+Chocolatey uses `plantumlc` for console operations. adr-me runs on Windows natively the architecture validator calls `plantumlc` there. [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) remains an alternative if you prefer the Linux toolchain.
 
 ### Optional push checks
 
@@ -115,14 +117,23 @@ Git pre-push and GitHub Actions checks are optional and off by default. Enable t
 
 Tell the agent to read the required skill's `SKILL.md`. Example requests:
 
-```text
-Use create-adr-md to record the accepted decision from this session.
-Use create-update-architecture-md to describe the current system in docs/ARCHITECTURE.md
-Use extract-codebase-rules to inspect the whole repository and summarize its constraints and conventions in docs/CONSTRAINTS.md and docs/CONVENTIONS.md.
-Use extract-codebase-rules full to record the CONSTRAINTS and CONVENTIONS with complete evidence, implications, and rationale.
-```
+
+Use `create-adr-md` to record the accepted decision from this session.
+<br>
+Use `create-update-architecture-md` to describe the current system in docs/ARCHITECTURE.md
+<br>
+Use `extract-codebase-rules` to inspect the whole repository and summarize its constraints and conventions in docs/CONSTRAINTS.md and docs/CONVENTIONS.md.
+<br>
+Use `extract-codebase-rules` full to record the CONSTRAINTS and CONVENTIONS with complete evidence, implications, and rationale.
+<br>
+Use `review-architecture-compliance` to review my uncommitted changes against the documented architecture.
+<br>
+Use `review-architecture-compliance` to review the last three commits against the ADRs and the constraints.
+
 
 `extract-codebase-rules` accepts one detail level: `brief` (the default), `standard`, or `full`. A missing level gives `brief`.
+
+`review-architecture-compliance` reviews unstaged, staged, or all uncommitted changes, one commit, a commit range, or a branch against its base branch. Without a scope, it reviews all uncommitted changes, or the latest commit when the working tree is clean. The report lists each result with a documented requirement and implementation evidence. It is shown in the conversation and is saved as `ARCHITECTURE-COMPLIANCE-REVIEW.md` only on request. Reviews run only on request the skill is not part of the push checks.
 
 `ADR.md` use `docs/adr/NNNN-short-title.md`. New architecture documents use `docs/ARCHITECTURE.md` existing documents keep their current path.
 

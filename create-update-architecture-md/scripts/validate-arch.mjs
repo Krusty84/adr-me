@@ -217,8 +217,9 @@ function validateDiagrams(blocks, headers, visible, root) {
     if (!sections.has(section)) fail(`${section} requires a top-level PlantUML diagram`);
   }
 
-  const options = { cwd: root, encoding: "utf8", timeout: 10000 };
-  const probe = spawnSync("plantuml", ["-version"], options);
+  const command = process.platform === "win32" ? "plantumlc" : "plantuml";
+  const options = { cwd: root, encoding: "utf8", timeout: 10000, shell: process.platform === "win32" };
+  const probe = spawnSync(command, ["-version"], options);
   if (probe.error || probe.status !== 0) {
     warnings.push("PlantUML is unavailable. Diagram syntax validation was not performed. " +
       "Install PlantUML 1.2026.4 or newer to check diagrams in future.");
@@ -236,7 +237,7 @@ function validateDiagrams(blocks, headers, visible, root) {
   }
   let checked = 0;
   for (const { source, location } of runnable) {
-    const result = spawnSync("plantuml", ["-charset", "UTF-8", "-syntax"], {
+    const result = spawnSync(command, ["-charset", "UTF-8", "-syntax"], {
       ...options, input: source,
     });
     if (result.error) {

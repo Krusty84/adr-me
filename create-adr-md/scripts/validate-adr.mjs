@@ -659,7 +659,7 @@ export function validateAdrs(revision, paths) {
       const content = execFileSync("git", ["cat-file", "blob", entry.object], {
         stdio: ["ignore", "pipe", "pipe"],
       });
-      if (entry.mode === "120000")
+      if (entry.mode === "120000" && process.platform !== "win32")
         symlinkSync(content.toString("utf8"), target);
       else writeFileSync(target, content);
     }

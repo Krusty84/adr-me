@@ -110,7 +110,7 @@ try {
   else if (args.length > 1 || (args.length === 1 && args[0] !== "init")) throw new Error(usage);
   else {
     if (Number(process.versions.node.split(".")[0]) < 22) throw new Error("adr-me requires Node.js 22 or later.");
-    if (!["darwin", "linux"].includes(process.platform)) throw new Error("adr-me supports macOS and Linux.");
+    if (!["darwin", "linux", "win32"].includes(process.platform)) throw new Error("adr-me supports macOS, Linux, and Windows.");
     if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error("adr-me requires an interactive terminal. No files were written.");
     await initialize(await import("@clack/prompts"));
   }

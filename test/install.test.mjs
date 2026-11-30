@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { devNull, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { AGENTS, SKILLS, commitSummary, install } from '../lib/install.mjs';
+import { AGENTS, PUSH_CHECK_SKILLS, SKILLS, commitSummary, install } from '../lib/install.mjs';
 
-process.env.GIT_CONFIG_GLOBAL = '/dev/null';
+process.env.GIT_CONFIG_GLOBAL = devNull;
 process.env.GIT_CONFIG_NOSYSTEM = '1';
 
 const checksPath = '.github/scripts/adr-me';
@@ -14,6 +14,7 @@ const resources = {
   'create-adr-md': ['scripts/validate-adr.mjs', 'templates/adr.md', 'references/types.md'],
   'create-update-architecture-md': ['scripts/validate-arch.mjs', 'templates/arch.md'],
   'extract-codebase-rules': ['scripts/validate-codebase-rules.mjs', 'templates/cons.md', 'templates/conv.md'],
+  'review-architecture-compliance': ['scripts/validate-review.mjs', 'templates/review.md'],
 };
 
 function fixture(t) {
@@ -61,7 +62,7 @@ for (const scope of ['project', 'global']) {
               const installed = join(repo.repository, checksPath, skill, resource);
               const agentFile = join(base, skill, resource);
               assert.ok(existsSync(agentFile), agentFile);
-              const shared = hasChecks && skill !== 'extract-codebase-rules';
+              const shared = hasChecks && PUSH_CHECK_SKILLS.includes(skill);
               assert.equal(existsSync(installed), shared);
               if (shared) assert.deepEqual(readFileSync(installed), readFileSync(agentFile));
             }
@@ -69,7 +70,7 @@ for (const scope of ['project', 'global']) {
         }
 
         for (const skill of SKILLS) {
-          assert.equal(existsSync(join(repo.repository, checksPath, skill)), hasChecks && skills.includes(skill) && skill !== 'extract-codebase-rules');
+          assert.equal(existsSync(join(repo.repository, checksPath, skill)), hasChecks && skills.includes(skill) && PUSH_CHECK_SKILLS.includes(skill));
           assert.equal(existsSync(join(repo.repository, checksPath, skill, 'SKILL.md')), false);
           assert.equal(existsSync(join(repo.repository, checksPath, skill, 'tests')), false);
         }
@@ -81,7 +82,7 @@ for (const scope of ['project', 'global']) {
         const hookPath = join(repo.repository, repo.git('rev-parse', '--git-path', 'hooks/pre-push'));
         assert.equal(existsSync(hookPath), hasChecks && hook);
         if (hasChecks && hook) {
-          assert.ok(statSync(hookPath).mode & 0o100);
+          if (process.platform !== 'win32') assert.ok(statSync(hookPath).mode & 0o100);
           const content = readFileSync(hookPath, 'utf8');
           assert.equal(content.includes(`${checksPath}/check-adr.mjs`), adr);
           assert.equal(content.includes(`${checksPath}/check-architecture.mjs`), arch);
@@ -104,7 +105,7 @@ for (const scope of ['project', 'global']) {
   }
 }
 
-test('All adds the codebase rules skill and keeps the same push checks', t => {
+test('All adds the codebase rules and review skills and keeps the same push checks', t => {
   const repo = fixture(t);
   const initial = repo.setup({ skills: ['create-adr-md', 'create-update-architecture-md'] });
   const all = repo.setup();
@@ -114,7 +115,10 @@ test('All adds the codebase rules skill and keeps the same push checks', t => {
   assert.ok(checks(all).every(({ status }) => status === 'unchanged'));
   assert.deepEqual(checks(all).flatMap(({ identical }) => identical).sort(), expected);
   for (const { project } of Object.values(AGENTS))
-    assert.ok(existsSync(join(repo.repository, project, 'extract-codebase-rules', 'SKILL.md')));
+    for (const skill of ['extract-codebase-rules', 'review-architecture-compliance'])
+      assert.ok(existsSync(join(repo.repository, project, skill, 'SKILL.md')));
+  for (const path of [join(repo.repository, '.git/hooks/pre-push'), join(repo.repository, '.github/workflows/adr-check.yml')])
+    assert.ok(!readFileSync(path, 'utf8').includes('review-architecture-compliance'));
 });
 
 test('repeating installation keeps identical files and restores missing files', t => {

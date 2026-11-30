@@ -3,6 +3,7 @@
 - [ADR and ARCHITECTURE workflows and checks](#adr-and-architecture-workflows-and-checks)
   - [ADR workflow](#adr-workflow)
   - [ARCHITECTURE workflow](#architecture-workflow)
+  - [Architecture compliance review](#architecture-compliance-review)
   - [Optional push checks](#optional-push-checks)
   - [Push checks and audit](#push-checks-and-audit)
 
@@ -60,17 +61,44 @@ PlantUML is optional: if it is unavailable, `ARCHITECTURE.md` checks continue wi
 
 See [PlantUML installation](README.md#install-plantuml-optional) for setup.
 
+## Architecture compliance review
+
+Use `review-architecture-compliance` to review source code changes against the documented architecture. The skill compares the changes with the accepted `ADR.md` files, `ARCHITECTURE.md`, `CONSTRAINTS.md`, and `CONVENTIONS.md`. It reports each result with a documented requirement and implementation evidence. The engineer makes all decisions. The skill does not change source code or documents.
+
+| Review scope | Changes | Base revision | Target revision |
+| --- | --- | --- | --- |
+| `Unstaged changes` | `git diff` and untracked files | `HEAD` | Working tree |
+| `Staged changes` | `git diff --cached` | `HEAD` | Index |
+| `All uncommitted changes` | `git diff HEAD` and untracked files | `HEAD` | Working tree |
+| `Commit` | `git show <commit>` | A parent of the commit | The commit SHA |
+| `Commit range` | `git diff <first> <last>` | The first commit SHA | The last commit SHA |
+| `Branch changes` | `git diff <merge-base> <branch>` | The merge base | The branch tip SHA |
+
+1. Name the scope in the request. Without a scope, the skill reviews all uncommitted changes. If the working tree is clean, the skill reviews the latest commit.
+2. The skill reads the documents at the base revision and the implementation at the target revision. It classifies each requirement result as `COMPLIANT`, `VIOLATION`, `DEVIATION`, `CONFLICT`, `UNKNOWN`, or `NOT APPLICABLE`. A missing document is a limitation of the review, not a violation.
+3. The skill shows the report in the conversation. It saves `ARCHITECTURE-COMPLIANCE-REVIEW.md` only when you ask.
+
+Run the bundled validator from the repository root. This example uses the Codex project installation and a report outside the repository. For another installation, use that skill's directory. For a saved report, use its path.
+
+```sh
+node .agents/skills/review-architecture-compliance/scripts/validate-review.mjs /tmp/ARCHITECTURE-COMPLIANCE-REVIEW.md --repo .
+```
+
+The validator checks the structure of the report and its references. Exit status `0` does not show that the implementation complies with the architecture. Review the facts and the classifications.
+
+The review skill is not part of the push checks. Reviews run only on request.
+
 ## Optional push checks
 
 The wizard offers the local Git pre-push hook and GitHub Actions independently. Both are off by default. They apply to the current repository even when skills are installed globally, and run checks only for the selected skills.
 
 For `ADR.md` checks, enter at least one existing code file or directory relative to the repository root, such as `src/`. Enter paths individually. Absolute paths, `..`, glob patterns, and paths outside the repository are rejected.
 
-Check scripts are copied directly into `.github/scripts/adr-me/`. Validators, templates, and references use its `create-adr-md/` and `create-update-architecture-md/` subdirectories. These resources exclude `SKILL.md` and tests. They work without globally installed skills or the npm cache. The selected code paths are written to `.github/scripts/adr-me/adr-policy.mjs`; the hook and Actions share this configuration.
+Check scripts are copied directly into `.github/scripts/adr-me/`. Validators, templates, and references use its `create-adr-md/` and `create-update-architecture-md/` subdirectories. These resources exclude `SKILL.md` and tests. They work without globally installed skills or the npm cache. The selected code paths are written to `.github/scripts/adr-me/adr-policy.mjs`, the hook and Actions share this configuration.
 
-The hook is installed at the path reported by `git rev-parse --git-path hooks/pre-push` and made executable. An existing different hook or a configured `core.hooksPath` skips hook installation. Existing settings are kept. Hooks are local: run the wizard on each developer computer to connect the committed checks, using the same skills and code paths.
+The hook is installed at the path reported by `git rev-parse --git-path hooks/pre-push` and made executable. On Windows, the hook runs through the sh bundled with Git for Windows, the executable bit is not required there. An existing different hook or a configured `core.hooksPath` skips hook installation. Existing settings are kept. Hooks are local: run the wizard on each developer computer to connect the committed checks, using the same skills and code paths.
 
-GitHub Actions is written to `.github/workflows/adr-check.yml`. Commit this workflow and `.github/scripts/adr-me/` so Actions can read the checks. The installer lists these files under `Files to commit`; the local hook is excluded. A conflicting check dependency prevents installation of its hook or workflow.
+GitHub Actions is written to `.github/workflows/adr-check.yml`. Commit this workflow and `.github/scripts/adr-me/` so Actions can read the checks. The installer lists these files under `Files to commit`, the local hook is excluded. A conflicting check dependency prevents installation of its hook or workflow.
 
 The hook uses the push remote. GitHub Actions uses `origin` through `ADR_REMOTE` in the installed workflow. Keep `fetch-depth: 0` so the audit has full Git history.
 

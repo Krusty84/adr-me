@@ -40,7 +40,7 @@ function validateArchitectures(revision) {
       }
       mkdirSync(dirname(target), { recursive: true });
       const content = git("cat-file", "blob", entry.object);
-      if (entry.mode === "120000") symlinkSync(content.toString(), target);
+      if (entry.mode === "120000" && process.platform !== "win32") symlinkSync(content.toString(), target);
       else writeFileSync(target, content);
     }
     return documents.map(({ path }) => {
