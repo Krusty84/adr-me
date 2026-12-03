@@ -425,6 +425,79 @@ test('accepts symbols, paths, types, and aligned separators', t => {
   auditResult(repo.audit(), 0);
 });
 
+test('accepts Java symbols, records, packages, and modules', t => {
+  const repo = fixture(t);
+  const servicePath = 'src/service/CacheService.java';
+  const priorityPath = 'src/service/Priority.java';
+  const repositoryPath = 'src/service/Repository.java';
+  const metricPath = 'src/service/Metric.java';
+  const rangePath = 'src/service/Range.java';
+  const temperaturePath = 'src/service/Temperature.java';
+  const packageInfoPath = 'src/service/package-info.java';
+  const moduleInfoPath = 'src/module-info.java';
+  repo.write(servicePath, 'package com.example.service;\n\n' +
+    'public class CacheService {\n' +
+    '  public static final String CACHE$ID = "primary";\n' +
+    '  private int size;\n\n' +
+    '  public int getSize() { return size; }\n\n' +
+    '  public static final class Entry {\n' +
+    '  }\n' +
+    '}\n');
+  repo.write(priorityPath, 'package com.example.service;\n\n' +
+    'public enum Priority {\n' +
+    '  LOW, HIGH\n' +
+    '}\n');
+  repo.write(repositoryPath, 'package com.example.service;\n\n' +
+    'public interface Repository {\n' +
+    '  void save();\n' +
+    '}\n');
+  repo.write(metricPath, 'package com.example.service;\n\n' +
+    'public @interface Metric {\n' +
+    '  String name();\n' +
+    '}\n');
+  repo.write(rangePath, 'package com.example.service;\n\n' +
+    'public record Range(int low, int high) {\n' +
+    '  public Range {\n' +
+    '    if (low > high) throw new IllegalArgumentException();\n' +
+    '  }\n' +
+    '}\n');
+  repo.write(temperaturePath, 'package com.example.service;\n\n' +
+    'public record Temperature(int value) {\n' +
+    '  public Temperature {\n' +
+    '  }\n' +
+    '}\n');
+  repo.write(packageInfoPath, 'package com.example.service;\n');
+  repo.write(moduleInfoPath, 'module com.example.service {\n' +
+    '  requires java.base;\n' +
+    '}\n');
+  const implementation = repo.commit();
+  const entries = [
+    ['CacheService', servicePath, 'class', 3],
+    ['CacheService.CACHE$ID', servicePath, 'constant', 4],
+    ['CacheService.size', servicePath, 'field', 5],
+    ['CacheService.getSize', servicePath, 'method', 7],
+    ['CacheService.Entry', servicePath, 'class', 9],
+    ['Priority', priorityPath, 'enum', 3],
+    ['Priority.LOW', priorityPath, 'enum-member', 4],
+    ['Repository', repositoryPath, 'interface', 3],
+    ['Metric', metricPath, 'annotation-interface', 3],
+    ['Metric.name', metricPath, 'method', 4],
+    ['Range', rangePath, 'record', 3],
+    ['Range.low', rangePath, 'record-component', 3],
+    ['Temperature', temperaturePath, 'constructor', 4],
+    ['com.example.service', packageInfoPath, 'package', 1],
+    ['com.example.service', moduleInfoPath, 'module', 1],
+  ];
+  const body = '| Symbol | File | Type | Lines |\n|---|---|---|---|\n' + entries
+    .map(([symbol, file, type, line]) =>
+      relatedRow(symbol, file, type, line, `../../${file}#L${line}`)).join('\n');
+  repo.write(adrPath, relatedDocument([repo.implementation, implementation], body));
+  repo.commit();
+  status(repo.validate(), 0);
+  status(repo.hook(), 0);
+  auditResult(repo.audit(), 0);
+});
+
 test('accepts every type declared by the language catalog', t => {
   const repo = fixture(t);
   assert.ok(catalogTypes.length > 0);
@@ -711,6 +784,7 @@ test('rejects repeated Related Symbols sections', t => {
 for (const [name, change, error] of [
   ['missing catalog', null, /references\/types\.md does not exist/],
   ['missing language section', text => text.replace('## Go', '## Golang'), /requires one Go section/],
+  ['missing Java section', text => text.replace('## Java', '## Jav'), /requires one Java section/],
   ['invalid table header', text => text.replace('| Type | Use for |', '| Kind | Use for |'), /must start with the table header/],
   ['duplicate type', text => text.replace('| `class` | A class declaration. |',
     '| `class` | A class declaration. |\n| `class` | Repeated. |'), /repeats symbol type: class/],

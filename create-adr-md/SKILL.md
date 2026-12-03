@@ -123,6 +123,7 @@ Determine the language from the file extension, source syntax, and build configu
 - `.py`, `.pyi`, or `.pyw`: [Python](references/types.md#python).
 - `.rs`: [Rust](references/types.md#rust).
 - `.go`: [Go](references/types.md#go).
+- `.java`: [Java](references/types.md#java).
 
 Use source syntax and build configuration when an extension is absent or ambiguous. Do not add a row for another language until `references/types.md` contains a section for it. Select `Type` only from the relevant language section.
 

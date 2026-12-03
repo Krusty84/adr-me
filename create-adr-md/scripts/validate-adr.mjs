@@ -40,6 +40,7 @@ const TYPE_CATALOG_SECTIONS = [
   "Python",
   "Rust",
   "Go",
+  "Java",
 ];
 const ATTRIBUTES = ["Status", "Date", "Record Type", "Evidence"];
 const VALUES = {

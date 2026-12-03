@@ -117,3 +117,21 @@ self-contained. Use lowercase values exactly as shown.
 | `variable` | A variable declaration. |
 | `constant` | A constant declaration. |
 | `package` | A package. |
+
+## Java
+
+| Type | Use for |
+|---|---|
+| `class` | A class declaration. |
+| `interface` | An interface declaration. |
+| `annotation-interface` | An annotation interface declaration. |
+| `enum` | An enumeration declaration. |
+| `enum-member` | An enumeration constant. |
+| `record` | A record declaration. |
+| `record-component` | A record component declaration. |
+| `method` | A method or annotation element declaration. |
+| `constructor` | A constructor declaration. |
+| `field` | A field declaration. |
+| `constant` | A declared constant. |
+| `package` | A package declaration. |
+| `module` | A module declaration. |
